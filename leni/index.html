@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leni — Controle Financeiro</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  </head>
+  <body>
+  
+  <!-- ========================= -->
+  <!-- TELA USUÁRIOS -->
+  <!-- ========================= -->
+  <div id="telaUsuarios" class="container">
+  
+    <div class="logo-row">
+      <div class="logo-badge">L</div>
+      <h1>Leni <span>/ controle financeiro</span></h1>
+      <button class="btn-export" onclick="abrirModalExport()">⬇ Exportar</button>
+    </div>
+
+  <!-- MODAL EXPORTAR -->
+  <div id="modalExport" class="modal-overlay" style="display:none;" onclick="fecharModalExport(event)">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Exportar Histórico</h3>
+        <button class="modal-close" onclick="fecharModalExport()">✕</button>
+      </div>
+      <p class="modal-desc">Selecione o usuário e o formato para exportar todo o histórico de transações.</p>
+      <div class="modal-users" id="modalUsers"></div>
+      <div class="modal-format">
+        <label>Formato</label>
+        <div class="format-options">
+          <label class="format-opt">
+            <input type="radio" name="exportFormat" value="csv" checked> CSV
+          </label>
+          <label class="format-opt">
+            <input type="radio" name="exportFormat" value="xlsx"> Excel (.xlsx)
+          </label>
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%;margin-top:8px;" onclick="executarExport()">Exportar</button>
+    </div>
+  </div>
+  
+    <div class="register-card">
+      <h2>Novo Usuário</h2>
+      <div class="form-grid">
+  
+        <div class="field">
+          <label>Nome</label>
+          <input type="text" id="nome" placeholder="Seu nome">
+        </div>
+  
+        <div class="field">
+          <label>Salário Mensal</label>
+          <input type="number" id="salario" placeholder="0,00">
+        </div>
+  
+        <div class="field">
+          <label>Foto de Perfil</label>
+          <input type="file" id="foto" accept="image/*">
+          <div class="preview-wrap">
+            <img id="previewImg" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
+          </div>
+        </div>
+  
+      </div>
+  
+      <!-- COLOR PICKER -->
+      <div class="color-picker-section">
+        <label>Cor do Tema da Home</label>
+        <div class="color-presets" id="colorPresets">
+          <!-- swatches injetados por JS -->
+        </div>
+      </div>
+  
+      <button class="btn-primary" style="margin-top:24px;" onclick="criarUsuario()">
+        + Criar Usuário
+      </button>
+    </div>
+  
+    <div class="users-grid" id="listaUsuarios"></div>
+  
+  </div>
+  
+  <!-- ========================= -->
+  <!-- TELA HOME -->
+  <!-- ========================= -->
+  <div id="telaHome" style="display:none;">
+  
+    <div class="bg-blur" id="bg-blur"></div>
+    <button class="hubBtn" id="hubBtn">☰</button>
+  
+    <nav>
+      <div class="nav-logo">
+        <div class="logo-badge">L</div>
+        <span>Leni</span>
+      </div>
+  
+      <div class="nav-user">
+        <img class="user" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
+        <p id="nomeUsuario">Username</p>
+      </div>
+  
+      <div class="nav-salary">
+        <label>Salário Mensal</label>
+        <input type="number" id="salarioInput" placeholder="0,00">
+        <button class="btn-primary" onclick="definirSalario()">Redefinir</button>
+      </div>
+  
+      <div class="nav-theme">
+        <label>Cor do Tema</label>
+        <div class="nav-theme-swatches" id="navColorPresets"></div>
+        <div class="nav-custom-color">
+          <span>Personalizada</span>
+          <input type="color" class="nav-color-native" id="navColorCustom" value="#00e676" title="Cor personalizada">
+        </div>
+      </div>
+
+      <div class="nav-bg-section">
+        <label>Fundo da Tela</label>
+        <div class="nav-bg-presets" id="navBgPresets"></div>
+        <div class="nav-bg-custom">
+          <label class="nav-bg-upload-label" for="navBgUpload">
+            <span>🖼</span> Imagem personalizada
+          </label>
+          <input type="file" id="navBgUpload" accept="image/*" style="display:none;">
+        </div>
+        <button class="nav-bg-clear" onclick="limparFundo()">✕ Remover fundo</button>
+      </div>
+
+      <button class="btn-ghost" onclick="voltarUsuarios()">← Finalizar Sessão</button>
+    </nav>
+  
+    <main>
+  
+      <div class="box" style="grid-column: span 1;">
+        <h2>Resumo</h2>
+        <div id="saldo">R$ 0,00</div>
+        <div id="totalGasto">Total gasto: R$ 0,00</div>
+        <div class="grafico-resumo" id="graficoResumo">
+          <canvas id="chartResumo"></canvas>
+        </div>
+      </div>
+  
+      <div class="box">
+        <h3>Adicionar Saída</h3>
+        <input type="date" id="dataGasto">
+        <input type="text" id="descricao" placeholder="Descrição">
+        <input type="number" id="valorDia" placeholder="Valor (R$)">
+        <button onclick="adicionarGastoData()">Registrar Saída</button>
+      </div>
+  
+      <div class="box">
+        <h3>Adicionar Entrada</h3>
+        <input type="date" id="dataRenda">
+        <input type="text" id="descRenda" placeholder="Descrição">
+        <input type="number" id="valorRenda" placeholder="Valor (R$)">
+        <button onclick="adicionarRenda()">Registrar Entrada</button>
+      </div>
+  
+      <div class="box calendario-box">
+        <h3>Calendário</h3>
+        <div id="calendar"></div>
+        <div id="gastosDia"><strong style="color:var(--text-muted)">Selecione um dia</strong></div>
+      </div>
+  
+      <div class="gasto-box">
+        <h3>Histórico de Saídas</h3>
+        <div class="table-scroll">
+          <table>
+            <tr><th>Data</th><th>Descrição</th><th>Valor</th></tr>
+            <tbody id="historicoGastos"></tbody>
+          </table>
+        </div>
+      </div>
+  
+      <div class="gasto-box">
+        <h3>Histórico de Entradas</h3>
+        <div class="table-scroll">
+          <table>
+            <tr><th>Data</th><th>Descrição</th><th>Valor</th></tr>
+            <tbody id="historicoRenda"></tbody>
+          </table>
+        </div>
+      </div>
+  
+    </main>
+  </div>
+  
+  <script>
+  // ======================
+  // PALETA DE TEMAS
+  // ======================
+  const TEMAS = [
+    { nome: 'Verde',    cor: '#00e676', glow: 'rgba(0,230,118,0.18)' },
+    { nome: 'Ciano',   cor: '#00e5ff', glow: 'rgba(0,229,255,0.18)' },
+    { nome: 'Azul',    cor: '#448aff', glow: 'rgba(68,138,255,0.18)' },
+    { nome: 'Roxo',    cor: '#e040fb', glow: 'rgba(224,64,251,0.18)' },
+    { nome: 'Rosa',    cor: '#ff4081', glow: 'rgba(255,64,129,0.18)' },
+    { nome: 'Laranja', cor: '#ff6d00', glow: 'rgba(255,109,0,0.18)'  },
+    { nome: 'Amarelo', cor: '#ffd740', glow: 'rgba(255,215,64,0.18)' },
+    { nome: 'Branco',  cor: '#f0f0f0', glow: 'rgba(240,240,240,0.12)'},
+  ];
+  
+  let temaSelecionado = TEMAS[0]; // padrão: verde
+  let usuarioAtual = null; // referência ao usuário logado
+  let fundoAtual = { value: 'none', tipo: 'none' }; // fundo atual
+
+  // ======================
+  // PERSISTÊNCIA (localStorage)
+  // ======================
+  function salvarUsuarios() {
+    const lista = document.getElementById('listaUsuarios');
+    const cards = lista.querySelectorAll('.user-card');
+    const dados = [];
+    cards.forEach(card => {
+      const dataStr = card.getAttribute('data-usuario');
+      if (dataStr) dados.push(JSON.parse(dataStr));
+    });
+    localStorage.setItem('leni_usuarios', JSON.stringify(dados));
+  }
+
+  function carregarUsuarios() {
+    const raw = localStorage.getItem('leni_usuarios');
+    if (!raw) return;
+    try {
+      const usuarios = JSON.parse(raw);
+      usuarios.forEach(u => renderizarCard(u));
+    } catch(e) {}
+  }
+
+  function salvarUsuarioAtual() {
+    if (!usuarioAtual) return;
+    usuarioAtual.tema = { ...temaSelecionado };
+    usuarioAtual.fundo = { ...fundoAtual };
+    // Atualiza o card correspondente no DOM
+    const lista = document.getElementById('listaUsuarios');
+    const cards = lista.querySelectorAll('.user-card');
+    cards.forEach(card => {
+      const dataStr = card.getAttribute('data-usuario');
+      if (!dataStr) return;
+      const u = JSON.parse(dataStr);
+      if (u.nome === usuarioAtual.nome) {
+        card.setAttribute('data-usuario', JSON.stringify(usuarioAtual));
+        // Atualiza visual do card
+        const img = card.querySelector('img');
+        const colorDot = card.querySelector('.color-dot');
+        const colorTag = card.querySelector('.color-tag');
+        const btnEntrar = card.querySelector('.btn-primary');
+        if (img) { img.style.borderColor = usuarioAtual.tema.cor; img.style.boxShadow = `0 0 20px ${usuarioAtual.tema.glow}`; }
+        if (colorDot) colorDot.style.background = usuarioAtual.tema.cor;
+        if (colorTag) colorTag.lastChild.textContent = ' Tema ' + usuarioAtual.tema.nome;
+        if (btnEntrar) { btnEntrar.style.background = usuarioAtual.tema.cor; btnEntrar.setAttribute('onclick', `abrirUsuario(${JSON.stringify(usuarioAtual)})`); }
+      }
+    });
+    salvarUsuarios();
+  }
+
+  // ======================
+  // MONTAR SWATCHES
+  function montarSwatches() {
+    const wrap = document.getElementById('colorPresets');
+    wrap.innerHTML = '';
+  
+    TEMAS.forEach((t, i) => {
+      const swatch = document.createElement('div');
+      swatch.className = 'color-swatch' + (i === 0 ? ' active' : '');
+      swatch.style.background = t.cor;
+      swatch.title = t.nome;
+      swatch.addEventListener('click', () => {
+        document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+        swatch.classList.add('active');
+        temaSelecionado = t;
+        // preview ao vivo no swatch selecionado
+        atualizarPreviewCor(t.cor);
+      });
+      wrap.appendChild(swatch);
+    });
+  
+    // Divisor
+    const div = document.createElement('div');
+    div.className = 'color-divider';
+    wrap.appendChild(div);
+  
+    // Custom color
+    const customWrap = document.createElement('div');
+    customWrap.className = 'custom-color-wrap';
+    customWrap.innerHTML = `<label>Personalizada</label>`;
+  
+    const nativeInput = document.createElement('input');
+    nativeInput.type = 'color';
+    nativeInput.className = 'color-input-native';
+    nativeInput.value = '#00e676';
+    nativeInput.title = 'Escolher cor personalizada';
+  
+    nativeInput.addEventListener('input', () => {
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+      const hex = nativeInput.value;
+      temaSelecionado = { nome: 'Custom', cor: hex, glow: hexToGlow(hex) };
+      atualizarPreviewCor(hex);
+    });
+  
+    customWrap.appendChild(nativeInput);
+    wrap.appendChild(customWrap);
+  }
+  
+  function hexToGlow(hex) {
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    return `rgba(${r},${g},${b},0.18)`;
+  }
+  
+  // Preview da cor na tela de login (só o badge e preview da foto)
+  function atualizarPreviewCor(cor) {
+    document.querySelector('.logo-badge').style.background = cor;
+    document.querySelector('.preview-wrap img').style.borderColor = cor;
+  }
+  
+  montarSwatches();
+  
+  // ======================
+  // APLICAR TEMA NA HOME
+  // ======================
+  function aplicarTema(tema, salvar = false) {
+    temaSelecionado = tema;
+    const root = document.documentElement;
+    root.style.setProperty('--green',      tema.cor);
+    root.style.setProperty('--green-dim',  tema.cor);
+    root.style.setProperty('--green-glow', tema.glow);
+    if (typeof atualizarGrafico === 'function') atualizarGrafico();
+    if (salvar) salvarUsuarioAtual();
+  }
+
+  // ======================
+  // SWATCHES DA NAV (HOME)
+  // ======================
+  function montarSwatchesNav(temaAtivo) {
+    const wrap = document.getElementById('navColorPresets');
+    wrap.innerHTML = '';
+
+    TEMAS.forEach(t => {
+      const swatch = document.createElement('div');
+      swatch.className = 'nav-swatch' + (t.cor === temaAtivo.cor ? ' active' : '');
+      swatch.style.background = t.cor;
+      swatch.title = t.nome;
+      swatch.addEventListener('click', () => {
+        document.querySelectorAll('.nav-swatch').forEach(s => s.classList.remove('active'));
+        swatch.classList.add('active');
+        aplicarTema(t, true);
+        document.getElementById('navColorCustom').value = t.cor;
+      });
+      wrap.appendChild(swatch);
+    });
+
+    const navCustom = document.getElementById('navColorCustom');
+    navCustom.value = temaAtivo.cor;
+    navCustom.oninput = () => {
+      document.querySelectorAll('.nav-swatch').forEach(s => s.classList.remove('active'));
+      const hex = navCustom.value;
+      aplicarTema({ nome: 'Custom', cor: hex, glow: hexToGlow(hex) }, true);
+    };
+  }
+  
+  // ======================
+  // FUNDOS DA HOME
+  // ======================
+  const FUNDOS = [
+    { nome: 'Padrão',        value: 'none',                                                     tipo: 'none' },
+    { nome: 'Carvão',        value: 'linear-gradient(135deg,#0d0d0d 0%,#1a1a1a 100%)',          tipo: 'grad' },
+    { nome: 'Noite Estrelada',value:'linear-gradient(160deg,#0f0c29,#302b63,#24243e)',           tipo: 'grad' },
+    { nome: 'Aurora',        value: 'linear-gradient(135deg,#0d1b2a 0%,#1b4332 50%,#0d1b2a 100%)', tipo:'grad' },
+    { nome: 'Pôr do Sol',    value: 'linear-gradient(135deg,#1a0533 0%,#4a0e40 40%,#c62a47 100%)',  tipo:'grad' },
+    { nome: 'Oceano',        value: 'linear-gradient(160deg,#0a0e27 0%,#0d3b6e 60%,#0a2040 100%)',  tipo:'grad' },
+    { nome: 'Floresta',      value: 'linear-gradient(135deg,#0d1a0d 0%,#1a3320 50%,#0d0d0d 100%)',  tipo:'grad' },
+    { nome: 'Vulcão',        value: 'linear-gradient(160deg,#1a0000 0%,#4d0000 50%,#1a0a00 100%)',  tipo:'grad' },
+  ];
+
+  function montarFundosNav() {
+    const wrap = document.getElementById('navBgPresets');
+    wrap.innerHTML = '';
+
+    FUNDOS.forEach((f, i) => {
+      const btn = document.createElement('div');
+      btn.className = 'nav-bg-swatch' + (i === 0 ? ' active' : '');
+      btn.title = f.nome;
+
+      if (f.tipo === 'none') {
+        btn.style.background = '#1c1c1c';
+        btn.innerHTML = '<span style="font-size:14px;line-height:1">✕</span>';
+      } else {
+        btn.style.background = f.value;
+      }
+
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-bg-swatch').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        aplicarFundo(f.value, f.tipo, true);
+      });
+
+      wrap.appendChild(btn);
+    });
+
+    // Upload de imagem personalizada
+    document.getElementById('navBgUpload').addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.querySelectorAll('.nav-bg-swatch').forEach(s => s.classList.remove('active'));
+        aplicarFundo(e.target.result, 'image', true);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function aplicarFundo(value, tipo, salvar = false) {
+    fundoAtual = { value, tipo };
+    const home = document.getElementById('telaHome');
+    if (tipo === 'none') {
+      home.style.background = '';
+      home.style.backgroundImage = '';
+      home.style.backgroundSize = '';
+      home.style.backgroundPosition = '';
+      home.style.backgroundRepeat = '';
+    } else if (tipo === 'grad') {
+      home.style.backgroundImage = value;
+      home.style.backgroundSize = '';
+      home.style.backgroundPosition = '';
+    } else if (tipo === 'image') {
+      home.style.backgroundImage = `url('${value}')`;
+      home.style.backgroundSize = 'cover';
+      home.style.backgroundPosition = 'center';
+      home.style.backgroundRepeat = 'no-repeat';
+    }
+    if (salvar) salvarUsuarioAtual();
+  }
+
+  function limparFundo() {
+    document.querySelectorAll('.nav-bg-swatch').forEach(s => s.classList.remove('active'));
+    document.querySelector('.nav-bg-swatch').classList.add('active');
+    aplicarFundo('none', 'none', true);
+    document.getElementById('navBgUpload').value = '';
+  }
+
+
+  const fotoInput   = document.getElementById('foto');
+  const previewImg  = document.getElementById('previewImg');
+  let fotoBase64    = "";
+  let salario       = 0;
+  let saldoAtual    = 0;
+  let totalGasto    = 0;
+  let historico     = [];
+  let historicoRenda= [];
+  let calendar;
+  
+  // ======================
+  // FOTO PREVIEW
+  // ======================
+  fotoInput.addEventListener('change', function(){
+    const file = this.files[0];
+    if(file){
+      const reader = new FileReader();
+      reader.onload = e => {
+        fotoBase64   = e.target.result;
+        previewImg.src = fotoBase64;
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+  
+  // ======================
+  // RENDERIZAR CARD (usado ao criar e ao carregar do storage)
+  // ======================
+  function renderizarCard(usuario) {
+    const lista = document.getElementById('listaUsuarios');
+    const card = document.createElement('div');
+    card.classList.add('user-card');
+    card.setAttribute('data-usuario', JSON.stringify(usuario));
+    card.innerHTML = `
+      <img src="${usuario.foto}" style="border-color:${usuario.tema.cor}; box-shadow: 0 0 20px ${usuario.tema.glow};">
+      <h2>${usuario.nome}</h2>
+      <p>R$ ${Number(usuario.salario).toLocaleString('pt-BR', {minimumFractionDigits:2})}</p>
+      <div class="color-tag">
+        <div class="color-dot" style="background:${usuario.tema.cor};"></div>
+        Tema ${usuario.tema.nome}
+      </div>
+      <button class="btn-primary" style="background:${usuario.tema.cor};" onclick='abrirUsuario(${JSON.stringify(usuario)})'>Entrar</button>
+      <button class="btn-danger" onclick="removerCard(this)">Remover</button>
+    `;
+    lista.appendChild(card);
+  }
+
+  function removerCard(btn) {
+    btn.closest('.user-card').remove();
+    salvarUsuarios();
+  }
+
+  // ======================
+  // CRIAR USUÁRIO
+  // ======================
+  function criarUsuario(){
+    const nome    = document.getElementById('nome').value.trim();
+    const salVal  = document.getElementById('salario').value;
+  
+    if(!nome || !salVal){
+      alert('Preencha todos os campos');
+      return;
+    }
+  
+    const usuario = {
+      nome,
+      salario: salVal,
+      foto: fotoBase64 || 'https://cdn-icons-png.flaticon.com/512/149/149071.png',
+      tema: { ...temaSelecionado },
+      fundo: { value: 'none', tipo: 'none' }
+    };
+  
+    renderizarCard(usuario);
+    salvarUsuarios();
+  
+    document.getElementById('nome').value   = '';
+    document.getElementById('salario').value= '';
+    document.getElementById('foto').value   = '';
+    previewImg.src = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
+    fotoBase64 = '';
+  }
+  
+  // ======================
+  // ABRIR USUÁRIO
+  // ======================
+  function abrirUsuario(usuario){
+    usuarioAtual = usuario;
+    fundoAtual = usuario.fundo || { value: 'none', tipo: 'none' };
+
+    aplicarTema(usuario.tema);
+    montarSwatchesNav(usuario.tema);
+    montarFundosNav();
+
+    // Restaurar fundo salvo
+    if (fundoAtual.tipo !== 'none') {
+      aplicarFundo(fundoAtual.value, fundoAtual.tipo);
+      // Marcar swatch ativo correspondente
+      const swatches = document.querySelectorAll('.nav-bg-swatch');
+      swatches.forEach(s => s.classList.remove('active'));
+      if (fundoAtual.tipo === 'grad') {
+        FUNDOS.forEach((f, i) => {
+          if (f.value === fundoAtual.value) swatches[i]?.classList.add('active');
+        });
+      }
+    }
+  
+    document.getElementById('telaUsuarios').style.display = 'none';
+    document.getElementById('telaHome').style.display     = 'block';
+  
+    document.getElementById('nomeUsuario').innerText = usuario.nome;
+    document.querySelector('.user').src              = usuario.foto;
+    document.getElementById('salarioInput').value    = usuario.salario;
+  
+    salario     = Number(usuario.salario);
+    historico      = usuario.historico      || [];
+    historicoRenda = usuario.historicoRenda || [];
+    totalGasto  = historico.reduce((s, g) => s + g.valor, 0);
+    saldoAtual  = salario + historicoRenda.reduce((s, r) => s + r.valor, 0) - totalGasto;
+  
+    atualizarTudo();
+    iniciarCalendario();
+  }
+  
+  // ======================
+  // VOLTAR
+  // ======================
+  function voltarUsuarios(){
+    usuarioAtual = null;
+    fundoAtual = { value: 'none', tipo: 'none' };
+
+    document.getElementById('telaUsuarios').style.display = 'block';
+    document.getElementById('telaHome').style.display     = 'none';
+  
+    // Restaura cor padrão na tela de login
+    document.querySelector('.logo-badge').style.background = '';
+    document.querySelector('.preview-wrap img').style.borderColor = '';
+    // Limpa fundo da home
+    const home = document.getElementById('telaHome');
+    home.style.backgroundImage = '';
+    home.style.backgroundSize = '';
+    home.style.backgroundPosition = '';
+    home.style.backgroundRepeat = '';
+  
+    fecharNav();
+  }
+  
+  // ======================
+  // CALENDÁRIO
+  // ======================
+  function iniciarCalendario(){
+    if(calendar) calendar.destroy();
+  
+    calendar = new FullCalendar.Calendar(
+      document.getElementById('calendar'), {
+        initialView: 'dayGridMonth',
+        height: 250,
+        dateClick: info => mostrarGastosDoDia(info.dateStr),
+        events: []
+      }
+    );
+    calendar.render();
+  }
+  
+  // ======================
+  // SALÁRIO
+  // ======================
+  function definirSalario(){
+    const valor = parseFloat(document.getElementById("salarioInput").value);
+    if(isNaN(valor) || valor <= 0){ alert("Digite um salário válido"); return; }
+  
+    salario = valor; saldoAtual = valor; totalGasto = 0;
+    historico = []; historicoRenda = [];
+    calendar.removeAllEvents();
+    atualizarTudo();
+  }
+  
+  // ======================
+  // GASTOS
+  // ======================
+  function adicionarGastoData(){
+    const dataGasto   = document.getElementById("dataGasto").value;
+    const dataBrGasto = dataGasto.split('-').reverse().join('/');
+    const valor       = parseFloat(document.getElementById("valorDia").value);
+    const descricao   = document.getElementById("descricao").value || "Sem descrição";
+  
+    if(!dataGasto || isNaN(valor) || valor <= 0){ alert("Preencha corretamente"); return; }
+    if(valor > saldoAtual){ alert("Saldo insuficiente"); return; }
+  
+    saldoAtual -= valor;
+    totalGasto += valor;
+    historico.push({ data: dataGasto, dataBrGasto, descricao, valor });
+    calendar.addEvent({ title: "Saída", start: dataGasto, color: "#ff4d6d" });
+    atualizarTudo();
+    salvarHistoricoUsuario();
+  
+    document.getElementById("descricao").value = '';
+    document.getElementById("valorDia").value  = '';
+  }
+  
+  // ======================
+  // RENDA
+  // ======================
+  function adicionarRenda(){
+    const dataRenda   = document.getElementById("dataRenda").value;
+    const dataBrRenda = dataRenda.split('-').reverse().join('/');
+    const valor       = parseFloat(document.getElementById("valorRenda").value);
+    const descricao   = document.getElementById("descRenda").value || "Renda";
+  
+    if(!dataRenda || isNaN(valor) || valor <= 0){ alert("Preencha corretamente"); return; }
+  
+    saldoAtual += valor;
+    historicoRenda.push({ data: dataRenda, dataBrRenda, descricao, valor });
+    calendar.addEvent({ title: "Entrada", start: dataRenda, color: getComputedStyle(document.documentElement).getPropertyValue('--green').trim() });
+    atualizarTudo();
+    salvarHistoricoUsuario();
+  
+    document.getElementById("descRenda").value   = '';
+    document.getElementById("valorRenda").value  = '';
+  }
+  
+  // ======================
+  // MOSTRAR DIA
+  // ======================
+  function mostrarGastosDoDia(data){
+    const div    = document.getElementById("gastosDia");
+    const gastos = historico.filter(g => g.data === data);
+    const rendas = historicoRenda.filter(r => r.data === data);
+  
+    const [ano, mes, dia] = data.split('-');
+    let html = `<strong style="color:var(--text);font-size:12px;">${dia}/${mes}/${ano}</strong><br>`;
+  
+    if(!gastos.length && !rendas.length){
+      div.innerHTML = html + `<span style="color:var(--text-muted)">Sem movimentações</span>`;
+      return;
+    }
+  
+    gastos.forEach(g => {
+      html += `<span style="color:var(--red)">🔴 ${g.descricao} — R$ ${g.valor.toFixed(2)}</span><br>`;
+    });
+    rendas.forEach(r => {
+      html += `<span style="color:var(--green)">🟢 ${r.descricao} + R$ ${r.valor.toFixed(2)}</span><br>`;
+    });
+  
+    div.innerHTML = html;
+  }
+  
+  // ======================
+  // HISTÓRICO
+  // ======================
+  function atualizarHistorico(){
+    const tabela = document.getElementById("historicoGastos");
+    tabela.innerHTML = "";
+    historico.forEach(g => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${g.dataBrGasto}</td><td>${g.descricao}</td><td style="color:var(--red)">- R$ ${g.valor.toFixed(2)}</td>`;
+      tabela.appendChild(tr);
+    });
+  }
+  
+  function atualizarHistoricoRenda(){
+    const tabela = document.getElementById("historicoRenda");
+    tabela.innerHTML = "";
+    historicoRenda.forEach(r => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${r.dataBrRenda}</td><td>${r.descricao}</td><td style="color:var(--green)">+ R$ ${r.valor.toFixed(2)}</td>`;
+      tabela.appendChild(tr);
+    });
+  }
+  
+  // ======================
+  // VALORES
+  // ======================
+  function atualizarValores(){
+    document.getElementById("saldo").innerHTML =
+      `R$ ${saldoAtual.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+    document.getElementById("totalGasto").innerHTML =
+      `Total de saídas: R$ ${totalGasto.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+  }
+  
+  // ======================
+  // GRÁFICO DE LINHAS
+  // ======================
+  let chartResumo = null;
+
+  function atualizarGrafico() {
+    const themeColor = getComputedStyle(document.documentElement)
+      .getPropertyValue('--green').trim() || '#00e676';
+
+    // Unifica todas as datas de gastos e rendas
+    const todasDatas = [
+      ...historico.map(g => g.data),
+      ...historicoRenda.map(r => r.data)
+    ];
+
+    if (todasDatas.length === 0) {
+      if (chartResumo) { chartResumo.destroy(); chartResumo = null; }
+      return;
+    }
+
+    // Datas únicas ordenadas
+    const datasUnicas = [...new Set(todasDatas)].sort();
+
+    // Acumula os valores por data
+    let acumGasto = 0;
+    let acumRenda = 0;
+
+    const dadosGasto = datasUnicas.map(d => {
+      acumGasto += historico.filter(g => g.data === d).reduce((s, g) => s + g.valor, 0);
+      return acumGasto;
+    });
+
+    const dadosRenda = datasUnicas.map(d => {
+      acumRenda += historicoRenda.filter(r => r.data === d).reduce((s, r) => s + r.valor, 0);
+      return acumRenda;
+    });
+
+    const labels = datasUnicas.map(d => {
+      const [a, m, dia] = d.split('-');
+      return `${dia}/${m}`;
+    });
+
+    const ctx = document.getElementById('chartResumo').getContext('2d');
+
+    if (chartResumo) chartResumo.destroy();
+
+    chartResumo = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Saída',
+            data: dadosGasto,
+            borderColor: '#ff4d6d',
+            backgroundColor: 'rgba(255,77,109,0.08)',
+            pointBackgroundColor: '#ff4d6d',
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            borderWidth: 2,
+            tension: 0.4,
+            fill: true,
+          },
+          {
+            label: 'Entrada',
+            data: dadosRenda,
+            borderColor: themeColor,
+            backgroundColor: hexToRgba(themeColor, 0.08),
+            pointBackgroundColor: themeColor,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            borderWidth: 2,
+            tension: 0.4,
+            fill: true,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            display: true,
+            position: 'top',
+            labels: {
+              color: '#999',
+              font: { family: 'DM Sans', size: 11 },
+              boxWidth: 10,
+              boxHeight: 10,
+              borderRadius: 3,
+              padding: 12,
+            }
+          },
+          tooltip: {
+            backgroundColor: '#1c1c1c',
+            borderColor: 'rgba(255,255,255,0.07)',
+            borderWidth: 1,
+            titleColor: '#f0f0f0',
+            bodyColor: '#999',
+            padding: 10,
+            callbacks: {
+              label: ctx => ` R$ ${ctx.parsed.y.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: 'rgba(255,255,255,0.04)' },
+            ticks: { color: '#666', font: { family: 'DM Sans', size: 10 } },
+            border: { color: 'rgba(255,255,255,0.07)' }
+          },
+          y: {
+            min: 0,
+            max: salario,
+            grid: { color: 'rgba(255,255,255,0.04)' },
+            ticks: {
+              color: '#666',
+              font: { family: 'DM Sans', size: 10 },
+              callback: v => 'R$ ' + v.toLocaleString('pt-BR')
+            },
+            border: { color: 'rgba(255,255,255,0.07)' }
+          }
+        }
+      }
+    });
+  }
+
+  function hexToRgba(hex, alpha) {
+    hex = hex.replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    const r = parseInt(hex.slice(0,2), 16);
+    const g = parseInt(hex.slice(2,4), 16);
+    const b = parseInt(hex.slice(4,6), 16);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  function atualizarTudo(){
+    atualizarHistorico();
+    atualizarHistoricoRenda();
+    atualizarValores();
+    atualizarGrafico();
+  }
+  
+  // ======================
+  // MENU
+  // ======================
+  const hubBtn = document.getElementById('hubBtn');
+  const Nav    = document.querySelector('nav');
+  const bgBlur = document.getElementById('bg-blur');
+  
+  let navOpen = false;
+  
+  function fecharNav(){
+    navOpen = false;
+    Nav.style.transform   = 'translateX(-300px)';
+    bgBlur.style.opacity  = '0';
+    bgBlur.style.zIndex   = '-1';
+    hubBtn.innerHTML      = '☰';
+    hubBtn.style.left     = '20px';
+  }
+  
+  hubBtn.addEventListener('click', () => {
+    navOpen = !navOpen;
+    if(navOpen){
+      Nav.style.transform  = 'translateX(0)';
+      bgBlur.style.opacity = '1';
+      bgBlur.style.zIndex  = '9';
+      hubBtn.innerHTML     = '✕';
+      hubBtn.style.left    = '292px';
+    } else {
+      fecharNav();
+    }
+  });
+  
+  bgBlur.addEventListener('click', fecharNav);
+
+  // ======================
+  // SALVAR HISTÓRICO NO USUÁRIO
+  // ======================
+  function salvarHistoricoUsuario() {
+    if (!usuarioAtual) return;
+    usuarioAtual.historico      = historico;
+    usuarioAtual.historicoRenda = historicoRenda;
+    // Atualiza data-usuario no card
+    const cards = document.querySelectorAll('.user-card');
+    cards.forEach(card => {
+      const dataStr = card.getAttribute('data-usuario');
+      if (!dataStr) return;
+      const u = JSON.parse(dataStr);
+      if (u.nome === usuarioAtual.nome) {
+        card.setAttribute('data-usuario', JSON.stringify(usuarioAtual));
+      }
+    });
+    salvarUsuarios();
+  }
+
+  // ======================
+  // EXPORTAR CSV / EXCEL
+  // ======================
+  let usuarioExportSelecionado = null;
+
+  function abrirModalExport() {
+    const wrap = document.getElementById('modalUsers');
+    wrap.innerHTML = '';
+    usuarioExportSelecionado = null;
+
+    const raw = localStorage.getItem('leni_usuarios');
+    const usuarios = raw ? JSON.parse(raw) : [];
+
+    if (!usuarios.length) {
+      wrap.innerHTML = '<p style="color:var(--text-muted);font-size:13px;text-align:center;">Nenhum usuário cadastrado.</p>';
+    } else {
+      usuarios.forEach(u => {
+        const btn = document.createElement('button');
+        btn.className = 'modal-user-btn';
+        btn.style.borderColor = u.tema.cor;
+        btn.innerHTML = `
+          <img src="${u.foto}" style="border-color:${u.tema.cor};">
+          <span>${u.nome}</span>
+          <small>${(u.historico||[]).length + (u.historicoRenda||[]).length} registros</small>
+        `;
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.modal-user-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          btn.style.background = u.tema.cor + '22';
+          usuarioExportSelecionado = u;
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    document.getElementById('modalExport').style.display = 'flex';
+  }
+
+  function fecharModalExport(e) {
+    if (e && e.target !== document.getElementById('modalExport')) return;
+    document.getElementById('modalExport').style.display = 'none';
+    usuarioExportSelecionado = null;
+  }
+
+  function executarExport() {
+    if (!usuarioExportSelecionado) {
+      alert('Selecione um usuário para exportar.');
+      return;
+    }
+    const u = usuarioExportSelecionado;
+    const formato = document.querySelector('input[name="exportFormat"]:checked').value;
+
+    // Montar dados
+    const saidas = (u.historico || []).map(g => ({
+      'Tipo': 'Saída',
+      'Data': g.dataBrGasto || g.data,
+      'Descrição': g.descricao,
+      'Valor (R$)': g.valor.toFixed(2)
+    }));
+    const entradas = (u.historicoRenda || []).map(r => ({
+      'Tipo': 'Entrada',
+      'Data': r.dataBrRenda || r.data,
+      'Descrição': r.descricao,
+      'Valor (R$)': r.valor.toFixed(2)
+    }));
+    const dados = [...entradas, ...saidas].sort((a, b) => a['Data'].localeCompare(b['Data']));
+
+    if (!dados.length) {
+      alert('Este usuário não possui histórico para exportar.');
+      return;
+    }
+
+    const nomeArq = `leni_${u.nome.replace(/\s+/g,'_')}`;
+
+    if (formato === 'csv') {
+      const cabecalho = Object.keys(dados[0]).join(';');
+      const linhas = dados.map(row => Object.values(row).join(';'));
+      const csv = '\uFEFF' + [cabecalho, ...linhas].join('\n'); // BOM para Excel reconhecer UTF-8
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      baixarArquivo(blob, nomeArq + '.csv');
+    } else {
+      const ws = XLSX.utils.json_to_sheet(dados);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Histórico');
+      // Resumo
+      const resumo = [
+        { 'Item': 'Usuário',          'Valor': u.nome },
+        { 'Item': 'Salário Mensal',   'Valor': 'R$ ' + Number(u.salario).toLocaleString('pt-BR',{minimumFractionDigits:2}) },
+        { 'Item': 'Total Entradas',   'Valor': 'R$ ' + (u.historicoRenda||[]).reduce((s,r)=>s+r.valor,0).toLocaleString('pt-BR',{minimumFractionDigits:2}) },
+        { 'Item': 'Total Saídas',     'Valor': 'R$ ' + (u.historico||[]).reduce((s,g)=>s+g.valor,0).toLocaleString('pt-BR',{minimumFractionDigits:2}) },
+      ];
+      const wsResumo = XLSX.utils.json_to_sheet(resumo);
+      XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo');
+      XLSX.writeFile(wb, nomeArq + '.xlsx');
+    }
+
+    document.getElementById('modalExport').style.display = 'none';
+  }
+
+  function baixarArquivo(blob, nome) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nome;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ======================
+  // INIT
+  // ======================
+  carregarUsuarios();
+  </script>
+  </body>
+  </html>
